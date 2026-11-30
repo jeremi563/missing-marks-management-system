@@ -88,7 +88,7 @@
 ## Other outstanding issues
 
 - [ ] **Resolve remaining business-policy questions before extending workflows.** The requirements register still calls out COD versus Academic Officer authority, report state transitions, attendance source/eligibility, appeal policy details, and evidence access. Do not infer policy from schema defaults.
-- [~] **Treat browser location as advisory evidence.** Check-in validates submitted coordinates against a classroom boundary, but client-reported GPS cannot prove physical presence. Keep this limitation explicit in UI and policy; do not describe the check as tamper-proof.
+- [~] **Treat browser location as advisory evidence.** Check-in requires a fresh reading and mandatory accuracy value, validates the coordinates against a classroom boundary, and uses configurable server thresholds. Client-reported GPS cannot prove physical presence or cryptographically authenticate a device. Keep this limitation explicit in UI and policy; do not describe the check as tamper-proof.
 - [?] **Verify deployed database state.** Prisma schema validation does not prove that a target database has applied the repository's migrations or preserves custom SQL constraints/indexes. The latest migration is known to be unapplied; no migration status or remote database was checked.
 - [~] **Address frontend bundle-size advisory.** The production build succeeds, but Vite reports a main JavaScript chunk over 500 kB. Consider code splitting if performance measurements justify it.
 

@@ -8,6 +8,7 @@ import { enqueueNotificationOnce } from '../../shared/services/notification-outb
 import { isActiveCodDepartmentMember } from '../../shared/services/designated-cod-authorization.service.js';
 import { academicYearBounds, academicYearForDate, academicYearForPeriod } from '../../shared/utils/academic-year.js';
 import { getReportAttendanceReview, isAttendedStatus } from '../../shared/services/report-attendance-eligibility.service.js';
+import { env } from '../../config/env.js';
 
 export const getAssignedReports = async (
   prisma,
@@ -714,6 +715,7 @@ export const createAttendanceSession = async (
 
   // Generate a secure QR token and store only its SHA-256 hash.
   const qrToken = randomBytes(32).toString('hex');
+  const challengeExpiresAt = new Date(Date.now() + env.ATTENDANCE_CHALLENGE_TTL_SECONDS * 1000);
 
   const accessTokenHash = createHash('sha256')
     .update(qrToken)
@@ -727,6 +729,7 @@ export const createAttendanceSession = async (
       assessmentId,
       sessionType: sessionData.sessionType,
       accessTokenHash,
+      accessTokenExpiresAt: challengeExpiresAt,
       status: 'scheduled',
       startsAt: new Date(sessionData.startsAt),
       endsAt: sessionData.endsAt
@@ -774,6 +777,8 @@ export const createAttendanceSession = async (
   return {
     session,
     qrToken,
+    expiresAt: challengeExpiresAt.toISOString(),
+    challengeTtlSeconds: env.ATTENDANCE_CHALLENGE_TTL_SECONDS,
   };
 };
 
@@ -1043,7 +1048,8 @@ return prisma.attendanceSession.findUnique({
 export const generateAttendanceLink = async (
   prisma,
   lecturerUserId,
-  sessionId
+  sessionId,
+  now = new Date()
 ) => {
   const lecturer = await prisma.lecturerProfile.findUnique({
     where: { userId: lecturerUserId },
@@ -1079,10 +1085,11 @@ export const generateAttendanceLink = async (
   }
 
   const qrToken = randomBytes(32).toString('hex');
+  const challengeExpiresAt = new Date(now.valueOf() + env.ATTENDANCE_CHALLENGE_TTL_SECONDS * 1000);
   const accessTokenHash = createHash('sha256').update(qrToken).digest('hex');
   const result = await prisma.attendanceSession.updateMany({
     where: { id: sessionId, lecturerProfileId: lecturer.id, status: 'active' },
-    data: { accessTokenHash },
+    data: { accessTokenHash, accessTokenExpiresAt: challengeExpiresAt },
   });
 
   if (result.count === 0) {
@@ -1091,7 +1098,12 @@ export const generateAttendanceLink = async (
     throw error;
   }
 
-  return { sessionId, qrToken };
+  return {
+    sessionId,
+    qrToken,
+    expiresAt: challengeExpiresAt.toISOString(),
+    challengeTtlSeconds: env.ATTENDANCE_CHALLENGE_TTL_SECONDS,
+  };
 };
 
 export const extendAttendanceSession = async (
@@ -1251,7 +1263,7 @@ export const completeExpiredAttendanceSessions = async (prisma, now = new Date()
     const completed = await prisma.$transaction(async (tx) => {
       const result = await tx.attendanceSession.updateMany({
         where: { id: session.id, status: session.status, endsAt: session.endsAt },
-        data: { status: 'completed', accessTokenHash: null },
+        data: { status: 'completed', accessTokenHash: null, accessTokenExpiresAt: null },
       });
       if (result.count !== 1) return false;
       if (session.status === 'active') {
@@ -1312,6 +1324,7 @@ lecturerUserId,
       data: {
         status: 'completed',
         accessTokenHash: null,
+        accessTokenExpiresAt: null,
       },
     });
 

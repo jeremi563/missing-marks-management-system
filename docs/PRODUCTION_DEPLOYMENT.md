@@ -64,6 +64,15 @@ Optional SMTP variables:
 - `SMTP_PASSWORD`
 - `SMTP_FROM`
 
+Optional attendance verification variables:
+
+- `ATTENDANCE_CHALLENGE_TTL_SECONDS=30`
+- `ATTENDANCE_CHALLENGE_CLOCK_SKEW_SECONDS=5`
+- `ATTENDANCE_GPS_MAX_ACCURACY_METERS=50`
+- `ATTENDANCE_GPS_MAX_AGE_SECONDS=30`
+
+The attendance challenge TTL is enforced by the backend and limits the lifetime of a displayed QR challenge. GPS accuracy and capture-age thresholds do not make browser coordinates trustworthy; they only add mandatory client-reading validation.
+
 The service exits if its production database connection cannot be established. `/health` reports process availability; `/health/ready` reports database availability.
 
 ## Vercel Frontend
