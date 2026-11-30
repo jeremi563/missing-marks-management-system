@@ -174,6 +174,7 @@ test("validates attendance check-in token and GPS coordinates", () => {
 			latitude: -1.286389,
 			longitude: 36.817223,
 			accuracyMeters: 12,
+			capturedAt: "2026-11-13T07:00:00.000Z",
 		},
 	};
 	let capturedError;
@@ -184,14 +185,12 @@ test("validates attendance check-in token and GPS coordinates", () => {
 	let coarseLocationError;
 	const coarseLocationRequest = { body: { ...req.body, accuracyMeters: 6000 } };
 	validateStudentAttendanceCheckIn(coarseLocationRequest, {}, (error) => { coarseLocationError = error; });
-	assert.equal(coarseLocationError, undefined);
-	assert.equal(coarseLocationRequest.validatedBody.accuracyMeters, 6000);
+	assert.equal(coarseLocationError.statusCode, 400);
 
 	let missingAccuracyError;
-	const missingAccuracyRequest = { body: { token: req.body.token, latitude: req.body.latitude, longitude: req.body.longitude } };
+	const missingAccuracyRequest = { body: { token: req.body.token, latitude: req.body.latitude, longitude: req.body.longitude, capturedAt: req.body.capturedAt } };
 	validateStudentAttendanceCheckIn(missingAccuracyRequest, {}, (error) => { missingAccuracyError = error; });
-	assert.equal(missingAccuracyError, undefined);
-	assert.deepEqual(missingAccuracyRequest.validatedBody, missingAccuracyRequest.body);
+	assert.equal(missingAccuracyError.statusCode, 400);
 
 	let invalidError;
 	validateStudentAttendanceCheckIn({ body: { ...req.body, latitude: 91 } }, {}, (error) => { invalidError = error; });

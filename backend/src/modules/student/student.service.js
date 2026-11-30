@@ -11,6 +11,7 @@ import { academicYearForDate, academicYearForPeriod } from "../../shared/utils/a
 import { parseStudentRegistrationNumber } from "../../shared/utils/registration-number.js";
 import { evidenceStorage, saveEvidenceFiles, withEvidenceFileCleanup } from "../../shared/services/evidence-storage.service.js";
 import { getReportAttendanceRequirements, getReportAttendanceReview } from "../../shared/services/report-attendance-eligibility.service.js";
+import { env } from "../../config/env.js";
 
 const FIRST_REPORT_ACADEMIC_YEAR = 2026;
 
@@ -753,6 +754,31 @@ function getLocationBoundaryFailure(distanceMeters, boundaryMeters) {
 	};
 }
 
+function getGpsVerificationFailure(input, now) {
+	if (!Number.isFinite(input.accuracyMeters)) {
+		return { failureReason: "GPS_ACCURACY_MISSING", message: "GPS accuracy information is missing. Retry location verification." };
+	}
+	if (input.accuracyMeters < 0 || input.accuracyMeters > env.ATTENDANCE_GPS_MAX_ACCURACY_METERS) {
+		return {
+			failureReason: "GPS_ACCURACY_TOO_LOW",
+			message: `Your location reading is too inaccurate. Move near a window or outdoors and retry (required accuracy: ${env.ATTENDANCE_GPS_MAX_ACCURACY_METERS} m or better).`,
+		};
+	}
+	if (!input.capturedAt) {
+		return { failureReason: "GPS_READING_MISSING", message: "A fresh GPS reading is required. Retry location verification." };
+	}
+	const capturedAt = new Date(input.capturedAt);
+	if (!Number.isFinite(capturedAt.valueOf())) {
+		return { failureReason: "GPS_READING_STALE", message: "The GPS reading timestamp is invalid. Retry location verification." };
+	}
+	const ageSeconds = (now.valueOf() - capturedAt.valueOf()) / 1000;
+	const futureSkewSeconds = env.ATTENDANCE_CHALLENGE_CLOCK_SKEW_SECONDS;
+	if (ageSeconds > env.ATTENDANCE_GPS_MAX_AGE_SECONDS || ageSeconds < -futureSkewSeconds) {
+		return { failureReason: "GPS_READING_STALE", message: "The GPS reading is stale or unavailable. Retry location verification." };
+	}
+	return null;
+}
+
 export async function submitStudentAttendanceCheckIn(prisma, userId, input, now = new Date()) {
 	const student = await prisma.studentProfile.findUnique({
 		where: { userId },
@@ -773,6 +799,7 @@ export async function submitStudentAttendanceCheckIn(prisma, userId, input, now 
 			assessmentId: true,
 			lecturerProfileId: true,
 			status: true,
+			accessTokenExpiresAt: true,
 			startsAt: true,
 			endsAt: true,
 			lateGraceMinutes: true,
@@ -810,10 +837,31 @@ export async function submitStudentAttendanceCheckIn(prisma, userId, input, now 
 
 	if (
 		session.status !== "active"
+		|| new Date(session.startsAt) > now
 		|| (session.endsAt && new Date(session.endsAt) <= now)
 		|| !session.classroom.isActive
 	) {
 		throw new AppError(409, "This attendance session is not currently accepting check-ins");
+	}
+	if (
+		!session.accessTokenExpiresAt
+		|| new Date(session.accessTokenExpiresAt).valueOf()
+			<= now.valueOf() - env.ATTENDANCE_CHALLENGE_CLOCK_SKEW_SECONDS * 1000
+	) {
+		throw new AppError(409, "This attendance link has expired. Ask the lecturer to refresh the QR code.");
+	}
+
+	const gpsFailure = getGpsVerificationFailure(input, now);
+	if (gpsFailure) {
+		await prisma.attendanceAttempt.create({
+			data: {
+				sessionId: session.id,
+				studentProfileId: student.id,
+				outcome: "REJECTED",
+				failureReason: gpsFailure.failureReason,
+			},
+		});
+		throw new AppError(400, gpsFailure.message);
 	}
 
 	const academicYear = academicYearForDate(session.startsAt);
@@ -875,6 +923,8 @@ export async function submitStudentAttendanceCheckIn(prisma, userId, input, now 
 					courseUnitId: true,
 					lecturerProfileId: true,
 					status: true,
+					accessTokenHash: true,
+					accessTokenExpiresAt: true,
 					startsAt: true,
 					endsAt: true,
 					lateGraceMinutes: true,
@@ -902,11 +952,26 @@ export async function submitStudentAttendanceCheckIn(prisma, userId, input, now 
 			if (
 				!currentSession
 				|| currentSession.status !== "active"
+				|| new Date(currentSession.startsAt) > now
 				|| (currentSession.endsAt && new Date(currentSession.endsAt) <= now)
 				|| !currentSession.courseUnit
 				|| !currentSession.classroom?.isActive
 			) {
 				throw new AppError(409, "This attendance session is not currently accepting check-ins");
+			}
+			if (currentSession.accessTokenHash !== accessTokenHash) {
+				throw new AppError(409, "This attendance link is no longer current. Ask the lecturer to refresh the QR code.");
+			}
+			if (
+				!currentSession.accessTokenExpiresAt
+				|| new Date(currentSession.accessTokenExpiresAt).valueOf()
+					<= now.valueOf() - env.ATTENDANCE_CHALLENGE_CLOCK_SKEW_SECONDS * 1000
+			) {
+				throw new AppError(409, "This attendance link has expired. Ask the lecturer to refresh the QR code.");
+			}
+			const currentGpsFailure = getGpsVerificationFailure(input, now);
+			if (currentGpsFailure) {
+				throw new AppError(400, currentGpsFailure.message);
 			}
 			if (
 				currentSession.courseUnit.department?.initials !== registration.departmentInitials

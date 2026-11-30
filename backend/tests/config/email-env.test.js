@@ -48,6 +48,19 @@ test("validates the runtime database URL from DATABASE_POOL_URL when DATABASE_UR
 	assert.equal(loadEnvironment({ DIRECT_DATABASE_URL: "", DATABASE_POOL_URL: "" }).status, 0);
 });
 
+test("validates attendance challenge and GPS verification configuration", () => {
+	assert.equal(loadEnvironment({
+		ATTENDANCE_CHALLENGE_TTL_SECONDS: "30",
+		ATTENDANCE_CHALLENGE_CLOCK_SKEW_SECONDS: "5",
+		ATTENDANCE_GPS_MAX_ACCURACY_METERS: "50",
+		ATTENDANCE_GPS_MAX_AGE_SECONDS: "30",
+	}).status, 0);
+	assert.notEqual(loadEnvironment({ ATTENDANCE_CHALLENGE_TTL_SECONDS: "9" }).status, 0);
+	assert.notEqual(loadEnvironment({ ATTENDANCE_CHALLENGE_CLOCK_SKEW_SECONDS: "-1" }).status, 0);
+	assert.notEqual(loadEnvironment({ ATTENDANCE_GPS_MAX_ACCURACY_METERS: "0" }).status, 0);
+	assert.notEqual(loadEnvironment({ ATTENDANCE_GPS_MAX_AGE_SECONDS: "301" }).status, 0);
+});
+
 test("allows credential-free local Mailpit configuration and optional email configuration", () => {
 	assert.equal(loadEnvironment().status, 0);
 	assert.equal(loadEnvironment({

@@ -6,6 +6,8 @@ import '../../styles/StudentAttendanceCheckIn.css'
 
 const LOCATION_SAMPLE_WINDOW_MS = 6000
 const TARGET_LOCATION_ACCURACY_METERS = 20
+const MAX_LOCATION_ACCURACY_METERS = 50
+const MAX_LOCATION_AGE_MS = 30000
 
 function getBestLocation(geolocation) {
   return new Promise((resolve, reject) => {
@@ -25,7 +27,13 @@ function getBestLocation(geolocation) {
     try {
       watchId = geolocation.watchPosition(
         (position) => {
-          if (!bestPosition || position.coords.accuracy < bestPosition.coords.accuracy) {
+          const ageMs = Date.now() - position.timestamp
+          if (position.coords.accuracy > MAX_LOCATION_ACCURACY_METERS) {
+            finish({ code: 4 })
+            return
+          }
+          if (Number.isFinite(ageMs) && ageMs <= MAX_LOCATION_AGE_MS
+            && (!bestPosition || position.coords.accuracy < bestPosition.coords.accuracy)) {
             bestPosition = position
           }
           if (bestPosition.coords.accuracy <= TARGET_LOCATION_ACCURACY_METERS) finish()
@@ -64,13 +72,20 @@ export default function StudentAttendanceCheckIn() {
 
     setCheckingIn(true)
     getBestLocation(navigator.geolocation)
-      .then(async ({ coords }) => {
+      .then(async (position) => {
         try {
+          const { coords } = position
+          if (!Number.isFinite(coords.accuracy) || coords.accuracy > MAX_LOCATION_ACCURACY_METERS) {
+            setError(`Your GPS accuracy is too low. Required accuracy is ${MAX_LOCATION_ACCURACY_METERS} metres or better. Move near a window or outdoors and retry.`)
+            return
+          }
+          const capturedAt = new Date(position.timestamp ?? Date.now()).toISOString()
           const response = await checkInStudentAttendance({
             token,
             latitude: coords.latitude,
             longitude: coords.longitude,
             accuracyMeters: coords.accuracy,
+            capturedAt,
           })
           setResult(response?.data ?? response)
           navigate('/student/attendance/check-in', { replace: true })
@@ -83,6 +98,7 @@ export default function StudentAttendanceCheckIn() {
           1: 'Location permission was denied. Allow location access in your browser settings and try again.',
           2: 'Your location could not be determined. Move near a window or enable device location and retry.',
           3: 'Location lookup timed out. Please try again.',
+          4: 'Your GPS accuracy is too low. Required accuracy is 50 metres or better. Move near a window or outdoors and retry.',
         }
         setError(messages[locationError?.code] || 'Unable to access your device location.')
       })

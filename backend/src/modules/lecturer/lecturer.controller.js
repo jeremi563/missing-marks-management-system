@@ -547,6 +547,8 @@ export const createAttendanceSessionController = async (req, res, next) => {
       data: {
         session: result.session,
         qrToken: result.qrToken,
+        expiresAt: result.expiresAt,
+        challengeTtlSeconds: result.challengeTtlSeconds,
       },
     });
   } catch (error) {
