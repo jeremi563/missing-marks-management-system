@@ -461,6 +461,7 @@ model AttendanceSession {
   assessmentId      String?   @map("assessment_id") @db.Uuid
   sessionType String @default("CLASS") @map("session_type")
   accessTokenHash   String?   @unique @map("access_token_hash")
+  accessTokenExpiresAt DateTime? @map("access_token_expires_at")
   status            String    @default("scheduled")
   startsAt          DateTime  @map("starts_at")
   endsAt            DateTime? @map("ends_at")
@@ -480,6 +481,7 @@ model AttendanceSession {
   @@index([courseUnitId, startsAt])
   @@index([lecturerProfileId])
   @@index([assessmentId])
+  @@index([status, accessTokenExpiresAt])
   @@map("attendance_sessions")
 }
 

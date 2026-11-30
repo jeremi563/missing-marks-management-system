@@ -169,7 +169,14 @@ describe('LecturerAttendance', () => {
     getLecturerCourseUnits.mockResolvedValue({ success: true, data: [] })
     getLecturerClassrooms.mockResolvedValue({ success: true, data: [] })
     startLecturerAttendanceSession.mockResolvedValue({ success: true })
-    generateLecturerAttendanceLink.mockResolvedValue({ success: true, data: { qrToken: 'a'.repeat(64) } })
+    generateLecturerAttendanceLink.mockResolvedValue({
+      success: true,
+      data: {
+        qrToken: 'a'.repeat(64),
+        expiresAt: new Date(Date.now() + 30_000).toISOString(),
+        challengeTtlSeconds: 30,
+      },
+    })
 
     render(<LecturerAttendance />)
     fireEvent.click(await screen.findByRole('tab', { name: /Class/ }))
@@ -182,6 +189,7 @@ describe('LecturerAttendance', () => {
     expect(screen.queryByText(/Students scan this QR code/)).toBeNull()
     expect(screen.getByRole('button', { name: /Copy link/ })).not.toBeNull()
     expect(screen.getByRole('button', { name: /Share link/ })).not.toBeNull()
+    expect(await screen.findByText(/Current QR:/)).not.toBeNull()
     expect(generateLecturerAttendanceLink).toHaveBeenCalledWith('session-1')
   })
 

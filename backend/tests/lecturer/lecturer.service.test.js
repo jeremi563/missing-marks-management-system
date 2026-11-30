@@ -935,6 +935,8 @@ test('generates a fresh hashed attendance token only for the owning lecturer act
 
   assert.equal(result.sessionId, 'session-1');
   assert.match(result.qrToken, /^[a-f0-9]{64}$/);
+  assert.match(result.expiresAt, /^\d{4}-/);
+  assert.equal(result.challengeTtlSeconds, 30);
   assert.notEqual(update.data.accessTokenHash, result.qrToken);
   assert.deepEqual(update.where, { id: 'session-1', lecturerProfileId: 'lecturer-1', status: 'active' });
 });
@@ -1490,7 +1492,7 @@ test('ends only the authenticated lecturer active session', async () => {
   assert.equal(result.status, 'completed');
   assert.deepEqual(calls.updateArgs, {
     where: { id: 'session-1', lecturerProfileId: 'lecturer-1', status: 'active' },
-    data: { status: 'completed', accessTokenHash: null },
+    data: { status: 'completed', accessTokenHash: null, accessTokenExpiresAt: null },
   });
 });
 
