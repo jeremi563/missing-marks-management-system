@@ -96,7 +96,7 @@ All routes below are mounted under `/api/v1`. Each requires a valid authenticate
 | POST | `/api/v1/student/reports/:reportId/withdraw` | UUID `reportId`; no body. | `200`, report with `Withdrawn` status. |
 | POST | `/api/v1/student/reports/:reportId/appeals` | UUID `reportId`; JSON `{ "reason": "...", "comments": "..." }` or multipart fields plus repeated `evidence` file parts. `comments` is optional. | `201`, submitted appeal and safe evidence metadata when attached. |
 | GET | `/api/v1/student/attendance` | Optional `page` and `limit`. | `200`, own attendance history and pagination. |
-| POST | `/api/v1/student/attendance/check-in` | `{ "token": "64-character QR token", "latitude": -1.28, "longitude": 36.81 }`; optional `accuracyMeters` is accepted for compatibility. | `201`, successful attendance record and session summary; location is verified when the reported point falls inside the administrator-configured classroom radius. Attendance is `PRESENT` through the session's configured grace cutoff (default 10 minutes after start) and `LATE` afterward; CAT check-in also creates or returns its CAT submission, while EXAM check-in sets examination verification to `PENDING_REVIEW` independently of attendance status. |
+| POST | `/api/v1/student/attendance/check-in` | `{ "token": "64-character rotating QR challenge", "latitude": -1.28, "longitude": 36.81, "accuracyMeters": 12, "capturedAt": "ISO datetime with timezone offset" }`. Accuracy and capture time are mandatory. | `201`, successful attendance record and session summary; the server rejects missing/stale/poor GPS readings and points outside the classroom radius. The challenge must be current and unexpired. Attendance is `PRESENT` through the session's configured grace cutoff (default 10 minutes after start) and `LATE` afterward; CAT and EXAM workflows remain unchanged. |
 | GET | `/api/v1/student/cat-submissions` | Optional `page`, `limit` (maximum 100), and status (`PENDING_REVIEW`, `VERIFIED`, `REJECTED`, `LEGACY_REVIEWED`, or `LEGACY_UNVERIFIED`). No student ID is accepted. | `200`, own CAT submissions with assessment, course unit, academic year/period, status, and rejection reason when applicable. |
 | GET | `/api/v1/student/exam-attendance` | Optional `page`, `limit` (maximum 100), and status (`PENDING_REVIEW`, `VERIFIED`, `REJECTED`, or `LEGACY_UNVERIFIED`). No student ID is accepted. | `200`, own EXAM attendance with attendance status (`PRESENT`, `LATE`, or `ABSENT`), verification status, assessment, course unit, academic year, decision timestamp, comments, and rejection reason when applicable. |
 | GET | `/api/v1/student/exam-booklets` | No body. | `200`, only the authenticated student's booklet allocations and status; raw QR tokens are never returned by this read endpoint. |
@@ -204,7 +204,7 @@ All routes below are mounted under `/api/v1/lecturer`. Routes require a valid au
 | GET | `/api/v1/lecturer/attendance/sessions` | Optional `page`, `limit`, `courseUnitId`, `sessionType`, and `status`. No body. | `200`, lecturer's attendance sessions and pagination. |
 | GET | `/api/v1/lecturer/attendance/sessions/:sessionId` | UUID `sessionId`; no body. | `200`, individual attendance session. |
 | POST | `/api/v1/lecturer/attendance/sessions/:sessionId/start` | UUID `sessionId`; no body. | `200`, session with `active` status. |
-| POST | `/api/v1/lecturer/attendance/sessions/:sessionId/attendance-link` | UUID `sessionId`; no body. Active session owned by the lecturer. | `200`, newly generated one-time-display QR token for a student check-in link; previous token is invalidated. |
+| POST | `/api/v1/lecturer/attendance/sessions/:sessionId/attendance-link` | UUID `sessionId`; no body. Active session owned by the lecturer. | `200`, newly generated short-lived rotating QR token plus `expiresAt` and `challengeTtlSeconds`; the previous challenge is invalidated. |
 | PATCH | `/api/v1/lecturer/attendance/sessions/:sessionId/end-time` | UUID `sessionId`; `{ "endsAt": "ISO datetime with timezone offset" }`. Active session only; end time must be later than its current end and the current time. | `200`, updated session end time. |
 | POST | `/api/v1/lecturer/attendance/sessions/:sessionId/end` | UUID `sessionId`; no body. | `200`, session with `completed` status. |
 | GET | `/api/v1/lecturer/attendance/sessions/:sessionId/records` | UUID `sessionId`; no body. | `200`, the session's full enrolled-student roster for its academic year. Each row includes the student, enrolled academic periods, attendance status, check-in time, and location-verification status. Active sessions create explicit `ABSENT` records for enrolled students without check-ins when they are completed. Only the lecturer who owns the session can retrieve it. |
@@ -306,12 +306,12 @@ All three attendance types (`CLASS`, `CAT`, and `EXAM`) are designed to use QR-c
 
 **QR-code workflow:**
 
-1. The lecturer creates an attendance session.
-2. The backend generates a cryptographically secure random QR token.
-3. The backend stores the SHA-256 hash of the token in the database rather than storing the raw token.
-4. The raw token is returned in the session creation response for frontend QR-code generation.
-5. The student scans the generated QR code.
-6. The Student Module handles token submission and verification.
+1. The lecturer creates or starts an attendance session.
+2. The backend generates a cryptographically secure random rotating challenge.
+3. The backend stores only the SHA-256 challenge hash and a short expiration timestamp.
+4. The lecturer UI automatically rotates the challenge before expiration and displays the remaining validity.
+5. The student scans or opens the currently displayed QR challenge.
+6. The backend rejects expired, replaced, fabricated, and session-mismatched challenges.
 
 **GPS workflow:**
 
@@ -334,7 +334,7 @@ All three attendance types (`CLASS`, `CAT`, and `EXAM`) are designed to use QR-c
 | View attendance sessions | Lecturer |
 | View attendance records | Lecturer |
 
-GPS is an additional verification mechanism, not conclusive proof of physical presence. Location readings can be inaccurate or manipulated. For CLASS, CAT, and EXAM QR check-ins, the server compares the reported point to the administrator-configured classroom boundary; the device accuracy estimate does not veto an in-boundary point. Coordinates are not stored in attendance records. Exam-booklet scans do not collect GPS and remain marked as not location verified.
+GPS is an additional verification mechanism, not conclusive proof of physical presence. Location readings can be inaccurate or manipulated. For CLASS, CAT, and EXAM QR check-ins, the server requires a fresh timestamp and accuracy estimate, rejects readings above the configured `ATTENDANCE_GPS_MAX_ACCURACY_METERS` threshold, and compares the reported point to the administrator-configured classroom boundary. Coordinates and raw accuracy evidence are not stored in attendance records. Exam-booklet scans do not collect GPS and remain marked as not location verified.
 
 The Lecturer Module's session creation, listing, individual retrieval, and enrolled-student attendance roster endpoints are implemented. The lecturer attendance-list page separates CLASS, CAT, and EXAM sessions and shows both recorded attendees and enrolled students without a check-in.
 

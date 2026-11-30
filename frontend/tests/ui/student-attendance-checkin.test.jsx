@@ -10,7 +10,7 @@ vi.mock('../../src/api/student', () => ({
 import { checkInStudentAttendance } from '../../src/api/student'
 
 function position(latitude, longitude, accuracy) {
-  return { coords: { latitude, longitude, accuracy } }
+  return { coords: { latitude, longitude, accuracy }, timestamp: Date.now() }
 }
 
 function createGeolocation(...positions) {
@@ -55,6 +55,7 @@ describe('StudentAttendanceCheckIn', () => {
         latitude: -1.286389,
         longitude: 36.817223,
         accuracyMeters: 10,
+        capturedAt: expect.any(String),
       })
     })
     expect(await screen.findByText('Attendance recorded')).not.toBeNull()
@@ -88,8 +89,24 @@ describe('StudentAttendanceCheckIn', () => {
         latitude: -1.286389,
         longitude: 36.817223,
         accuracyMeters: 8,
+        capturedAt: expect.any(String),
       })
     })
+  })
+
+  it('rejects a poor-accuracy reading without submitting attendance', async () => {
+    const geolocation = createGeolocation(position(-1.286389, 36.817223, 6000))
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: geolocation })
+
+    render(
+      <MemoryRouter initialEntries={['/student/attendance/check-in?token=' + 'a'.repeat(64)]}>
+        <StudentAttendanceCheckIn />
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Verify location and check in/ }))
+
+    expect(await screen.findByText(/Required accuracy is 50 metres or better/)).not.toBeNull()
+    expect(checkInStudentAttendance).not.toHaveBeenCalled()
   })
 
   it('tells the student when a CAT check-in created a submission pending verification', async () => {

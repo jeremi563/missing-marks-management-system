@@ -463,6 +463,8 @@ function createCheckInPrisma(overrides = {}) {
 		courseUnitId: "unit-1",
 		lecturerProfileId: "lecturer-1",
 		status: "active",
+		accessTokenHash: createHash("sha256").update("a".repeat(64)).digest("hex"),
+		accessTokenExpiresAt: new Date("2026-11-13T07:00:30.000Z"),
 		startsAt: new Date("2026-11-13T06:00:00.000Z"),
 		endsAt: new Date("2026-11-13T08:00:00.000Z"),
 		lateGraceMinutes: 10,
@@ -547,6 +549,7 @@ test("records a student attendance check-in only after active-session, enrollmen
 		latitude: -1.286389,
 		longitude: 36.817223,
 		accuracyMeters: 8,
+		capturedAt: "2026-11-13T07:00:00.000Z",
 	}, now);
 
 	assert.equal(result.record.id, "record-1");
@@ -567,6 +570,7 @@ test("keeps check-ins present through the grace cutoff and marks later check-ins
 			latitude: -1.286389,
 			longitude: 36.817223,
 			accuracyMeters: 8,
+			capturedAt: `2026-11-13T06:${String(minute).padStart(2, "0")}:00.000Z`,
 		}, new Date(`2026-11-13T06:${String(minute).padStart(2, "0")}:00.000Z`));
 
 		assert.equal(result.record.status, expectedStatus);
@@ -581,24 +585,27 @@ test("uses the grace period configured for the individual session", async () => 
 		latitude: -1.286389,
 		longitude: 36.817223,
 		accuracyMeters: 8,
+		capturedAt: "2026-11-13T06:15:00.000Z",
 	}, new Date("2026-11-13T06:15:00.000Z"));
 
 	assert.equal(result.record.status, "PRESENT");
 });
 
-test("an active session accepts location check-ins before its scheduled start time", async () => {
+test("an active session rejects location check-ins before its scheduled start time", async () => {
 	const { prisma, state } = createCheckInPrisma({
 		session: { startsAt: new Date("2026-11-13T08:00:00.000Z") },
 	});
-	const result = await submitStudentAttendanceCheckIn(prisma, "user-1", {
+	await assert.rejects(submitStudentAttendanceCheckIn(prisma, "user-1", {
 		token: "a".repeat(64),
 		latitude: -1.286389,
 		longitude: 36.817223,
 		accuracyMeters: 8,
-	}, new Date("2026-11-13T07:00:00.000Z"));
-
-	assert.equal(result.record.status, "PRESENT");
-	assert.equal(state.records.length, 1);
+		capturedAt: "2026-11-13T07:00:00.000Z",
+	}, new Date("2026-11-13T07:00:00.000Z")), {
+		statusCode: 409,
+		message: "This attendance session is not currently accepting check-ins",
+	});
+	assert.equal(state.records.length, 0);
 });
 
 test("CAT check-in atomically creates a pending submission and notifies its session lecturer", async () => {
@@ -610,6 +617,7 @@ test("CAT check-in atomically creates a pending submission and notifies its sess
 		latitude: -1.286389,
 		longitude: 36.817223,
 		accuracyMeters: 8,
+			capturedAt: "2026-11-13T07:00:00.000Z",
 	}, new Date("2026-11-13T07:00:00.000Z"));
 
 	assert.equal(state.records.length, 1);
@@ -635,6 +643,7 @@ test("EXAM check-in creates a pending verification state and audits it without c
 		latitude: -1.286389,
 		longitude: 36.817223,
 		accuracyMeters: 8,
+			capturedAt: "2026-11-13T07:00:00.000Z",
 	}, new Date("2026-11-13T07:00:00.000Z"));
 
 	assert.equal(state.records.length, 1);
@@ -658,6 +667,7 @@ test("EXAM attendance history, record and creation audit roll back together when
 		latitude: -1.286389,
 		longitude: 36.817223,
 		accuracyMeters: 8,
+			capturedAt: "2026-11-13T07:00:00.000Z",
 	}, new Date("2026-11-13T07:00:00.000Z")), /audit failure/);
 	assert.equal(state.records.length, 0);
 	assert.equal(state.histories.length, 0);
@@ -675,6 +685,7 @@ test("CAT submission, attendance history, audit and notification roll back toget
 		latitude: -1.286389,
 		longitude: 36.817223,
 		accuracyMeters: 8,
+			capturedAt: "2026-11-13T07:00:00.000Z",
 	}, new Date("2026-11-13T07:00:00.000Z")), /outbox failure/);
 	assert.equal(state.records.length, 0);
 	assert.equal(state.histories.length, 0);
@@ -700,6 +711,7 @@ test("CAT check-in preserves an existing rejected submission while recording a s
 		latitude: -1.286389,
 		longitude: 36.817223,
 		accuracyMeters: 8,
+			capturedAt: "2026-11-13T07:00:00.000Z",
 	}, new Date("2026-11-13T07:00:00.000Z"));
 
 	assert.equal(state.records.length, 1);
@@ -730,6 +742,7 @@ test("rechecks session and enrollment inside the CAT attendance transaction", as
 		latitude: -1.286389,
 		longitude: 36.817223,
 		accuracyMeters: 8,
+			capturedAt: "2026-11-13T07:00:00.000Z",
 	}, new Date("2026-11-13T07:00:00.000Z")), { statusCode: 403 });
 	assert.equal(state.records.length, 0);
 	assert.equal(state.catSubmissions.length, 0);
@@ -809,6 +822,7 @@ test("rejects check-ins outside the configured boundary and records a rejected a
 		latitude: -1.30,
 		longitude: 36.817223,
 		accuracyMeters: 8,
+			capturedAt: "2026-11-13T07:00:00.000Z",
 	}, new Date("2026-11-13T07:00:00.000Z")), {
 		statusCode: 403,
 		message: "Your device location is outside the configured classroom boundary",
@@ -823,7 +837,24 @@ test("rejects check-ins outside the configured boundary and records a rejected a
 	assert.equal(state.records.length, 0);
 });
 
-test("accepts an in-boundary reported location for class, CAT, and exam sessions regardless of device accuracy", async () => {
+test("rejects missing, stale, and excessively inaccurate GPS readings", async () => {
+	for (const input of [
+		{ accuracyMeters: undefined, capturedAt: "2026-11-13T07:00:00.000Z" },
+		{ accuracyMeters: 6000, capturedAt: "2026-11-13T07:00:00.000Z" },
+		{ accuracyMeters: 8, capturedAt: "2026-11-13T06:29:00.000Z" },
+	]) {
+		const { prisma, state } = createCheckInPrisma();
+		await assert.rejects(submitStudentAttendanceCheckIn(prisma, "user-1", {
+			token: "a".repeat(64),
+			latitude: -1.286389,
+			longitude: 36.817223,
+			...input,
+		}, new Date("2026-11-13T07:00:00.000Z")), { statusCode: 400 });
+		assert.equal(state.records.length, 0);
+	}
+});
+
+test("accepts an accurate in-boundary reported location for class, CAT, and exam sessions", async () => {
 	for (const sessionType of ["CLASS", "CAT", "EXAM"]) {
 		const { prisma, state } = createCheckInPrisma({
 			session: {
@@ -835,7 +866,8 @@ test("accepts an in-boundary reported location for class, CAT, and exam sessions
 			token: "a".repeat(64),
 			latitude: -1.286389,
 			longitude: 36.817223,
-			accuracyMeters: 6000,
+			accuracyMeters: 8,
+			capturedAt: "2026-11-13T07:00:00.000Z",
 		}, new Date("2026-11-13T07:00:00.000Z"));
 
 		assert.equal(result.record.locationVerified, true, `${sessionType} should use the configured boundary`);
@@ -851,6 +883,7 @@ test("rejects a reported location outside the configured boundary even when accu
 		latitude: -1.286389,
 		longitude: 36.817973,
 		accuracyMeters: 8,
+			capturedAt: "2026-11-13T07:00:00.000Z",
 	}, new Date("2026-11-13T07:00:00.000Z")), {
 		statusCode: 403,
 		message: "Your device location is outside the configured classroom boundary",
@@ -873,6 +906,7 @@ test("rejects students who are not enrolled in the session course unit", async (
 		latitude: -1.286389,
 		longitude: 36.817223,
 		accuracyMeters: 8,
+			capturedAt: "2026-11-13T07:00:00.000Z",
 	}, new Date("2026-11-13T07:00:00.000Z")), {
 		statusCode: 403,
 		message: "You are not enrolled in this course unit for the session's academic year",
@@ -906,6 +940,7 @@ test("rejects check-ins for a course unit outside the student's registered cours
 		latitude: -1.286389,
 		longitude: 36.817223,
 		accuracyMeters: 8,
+			capturedAt: "2026-11-13T07:00:00.000Z",
 	}, new Date("2026-11-13T07:00:00.000Z")), {
 		statusCode: 403,
 		message: "This course unit is not part of your registered course",
@@ -937,6 +972,7 @@ test("rejects enrollment in the course unit when it is for a different academic 
 		latitude: -1.286389,
 		longitude: 36.817223,
 		accuracyMeters: 8,
+			capturedAt: "2026-11-13T07:00:00.000Z",
 	}, new Date("2026-11-13T07:00:00.000Z")), {
 		statusCode: 403,
 		message: "You are not enrolled in this course unit for the session's academic year",
@@ -953,10 +989,45 @@ test("rejects a QR check-in after its scheduled end time", async () => {
 		latitude: -1.286389,
 		longitude: 36.817223,
 		accuracyMeters: 8,
+			capturedAt: "2026-11-13T07:00:00.000Z",
 	}, new Date("2026-11-13T07:00:00.000Z")), {
 		statusCode: 409,
 		message: "This attendance session is not currently accepting check-ins",
 	});
+});
+
+test("rejects an expired rotating attendance challenge", async () => {
+	const { prisma, state } = createCheckInPrisma({
+		session: { accessTokenExpiresAt: new Date("2026-11-13T06:59:50.000Z") },
+	});
+	await assert.rejects(submitStudentAttendanceCheckIn(prisma, "user-1", {
+		token: "a".repeat(64),
+		latitude: -1.286389,
+		longitude: 36.817223,
+		accuracyMeters: 8,
+		capturedAt: "2026-11-13T07:00:00.000Z",
+	}, new Date("2026-11-13T07:00:00.000Z")), {
+		statusCode: 409,
+		message: "This attendance link has expired. Ask the lecturer to refresh the QR code.",
+	});
+	assert.equal(state.records.length, 0);
+});
+
+test("rejects a challenge that was replaced before the transaction rechecked the session", async () => {
+	const { prisma, state } = createCheckInPrisma({
+		session: { accessTokenHash: "rotated-hash", accessTokenExpiresAt: new Date("2026-11-13T07:00:30.000Z") },
+	});
+	await assert.rejects(submitStudentAttendanceCheckIn(prisma, "user-1", {
+		token: "a".repeat(64),
+		latitude: -1.286389,
+		longitude: 36.817223,
+		accuracyMeters: 8,
+		capturedAt: "2026-11-13T07:00:00.000Z",
+	}, new Date("2026-11-13T07:00:00.000Z")), {
+		statusCode: 409,
+		message: "This attendance link is no longer current. Ask the lecturer to refresh the QR code.",
+	});
+	assert.equal(state.records.length, 0);
 });
 
 test("updates a submitted report only when it belongs to the student and is still editable", async () => {
