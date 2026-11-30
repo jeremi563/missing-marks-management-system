@@ -83,13 +83,13 @@ function makeDb(users, initialTokens = []) {
 			const tx = {
 				user,
 				accountSecurityToken,
-				$queryRaw: async () => {
+				$executeRaw: async () => {
 					const previous = securityTokenLock;
 					let unlock;
 					securityTokenLock = new Promise((resolve) => { unlock = resolve; });
 					await previous;
 					release = unlock;
-					return [];
+					return 1;
 				},
 			};
 			try {
