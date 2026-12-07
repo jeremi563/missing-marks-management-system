@@ -61,7 +61,7 @@
   display: grid;
   gap: 1rem;
   padding: clamp(17px, 2.4vw, 24px);
-  background: var(--surface, #d8d8d8);
+  background: var(--surface, #ffffff);
   border: 1px solid var(--line, #dce8e7);
   border-radius: 15px;
   box-shadow: 0 5px 20px #163c4008;
@@ -200,7 +200,7 @@
   width: 19px;
   height: 19px;
   color: #fff;
-  background: #d8d8d8;
+  background: #ffffff;
   border: 1.5px solid #b8c9c7;
   border-radius: 6px;
 }

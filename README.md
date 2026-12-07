@@ -1,4 +1,4 @@
-# Missing Marks Management System
+# AlamaTrack
 
 A web-based system for managing missing-mark reports, attendance-related verification and the review process involving students, lecturers, academic officers (CODs) and system administrators.
 

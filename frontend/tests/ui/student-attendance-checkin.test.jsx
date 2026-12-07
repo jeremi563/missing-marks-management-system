@@ -13,13 +13,13 @@ function position(latitude, longitude, accuracy) {
   return { coords: { latitude, longitude, accuracy }, timestamp: Date.now() }
 }
 
-function createGeolocation(...positions) {
+function createGeolocation(...outcomes) {
+  const queue = [...outcomes]
   return {
-    watchPosition: vi.fn((onSuccess) => {
-      queueMicrotask(() => positions.forEach(onSuccess))
-      return 42
+    getCurrentPosition: vi.fn((onSuccess, onError) => {
+      const next = queue.shift()
+      queueMicrotask(() => (next?.error ? onError({ code: next.error }) : onSuccess(next)))
     }),
-    clearWatch: vi.fn(),
   }
 }
 
@@ -60,19 +60,16 @@ describe('StudentAttendanceCheckIn', () => {
     })
     expect(await screen.findByText('Attendance recorded')).not.toBeNull()
     expect(screen.getByText('IN101 — Computing')).not.toBeNull()
-    expect(geolocation.watchPosition).toHaveBeenCalledWith(expect.any(Function), expect.any(Function), {
-      enableHighAccuracy: true,
-      timeout: 15000,
-      maximumAge: 0,
+    expect(geolocation.getCurrentPosition).toHaveBeenCalledTimes(1)
+    expect(geolocation.getCurrentPosition).toHaveBeenCalledWith(expect.any(Function), expect.any(Function), {
+      enableHighAccuracy: false,
+      timeout: 12000,
+      maximumAge: 60000,
     })
-    expect(geolocation.clearWatch).toHaveBeenCalledWith(42)
   })
 
-  it('uses the most precise reading collected during the GPS sample window', async () => {
-    const geolocation = createGeolocation(
-      position(-1.2865, 36.8171, 45),
-      position(-1.286389, 36.817223, 8),
-    )
+  it('falls back to a GPS reading when the quick coarse lookup fails', async () => {
+    const geolocation = createGeolocation({ error: 3 }, position(-1.286389, 36.817223, 35))
     Object.defineProperty(navigator, 'geolocation', { configurable: true, value: geolocation })
     checkInStudentAttendance.mockResolvedValue({ success: true, data: {} })
 
@@ -88,14 +85,19 @@ describe('StudentAttendanceCheckIn', () => {
         token: 'a'.repeat(64),
         latitude: -1.286389,
         longitude: 36.817223,
-        accuracyMeters: 8,
+        accuracyMeters: 35,
         capturedAt: expect.any(String),
       })
     })
+    expect(geolocation.getCurrentPosition).toHaveBeenCalledTimes(2)
+    expect(geolocation.getCurrentPosition.mock.calls[1][2]).toMatchObject({ enableHighAccuracy: true })
   })
 
   it('rejects a poor-accuracy reading without submitting attendance', async () => {
-    const geolocation = createGeolocation(position(-1.286389, 36.817223, 6000))
+    const geolocation = createGeolocation(
+      position(-1.286389, 36.817223, 6000),
+      position(-1.286389, 36.817223, 6000),
+    )
     Object.defineProperty(navigator, 'geolocation', { configurable: true, value: geolocation })
 
     render(

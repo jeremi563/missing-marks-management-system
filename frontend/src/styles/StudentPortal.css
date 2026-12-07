@@ -50,7 +50,7 @@
 .notification-card.read { opacity: .78; }
 .notification-date { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; }
 .notification-filters { display: flex; gap: 8px; }
-.notification-filters button { padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; background: #d8d8d8; }
+.notification-filters button { padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; background: #ffffff; }
 .notification-filters button.active { color: var(--primary); background: var(--secondary-soft); border-color: #d9cbff; }
 .notifications-toolbar { display: flex; justify-content: space-between; gap: 12px; }
 .notifications-empty { padding: 45px 20px; color: var(--muted); text-align: center; }
@@ -152,7 +152,7 @@
   margin-top: 17px;
   padding: 7px 10px;
   color: #173840;
-  background: #d8d8d866;
+  background: #eef1f8;
   border: 1px solid #17384024;
   border-radius: 7px;
   font-size: 11px;
@@ -308,7 +308,7 @@
 
 .student-portal .student-reports-table tbody tr:hover,
 .student-portal .attendance-table tbody tr:hover {
-  background: #d2d4d4;
+  background: #f6f8fb;
 }
 
 .student-portal .student-view-link,
@@ -323,7 +323,7 @@
 .student-portal .appeals-empty {
   padding: 36px 20px;
   color: var(--student-muted);
-  background: #d2d4d4;
+  background: #f6f8fb;
   border: 1px dashed #cbdcde;
   border-radius: 11px;
   text-align: center;
@@ -455,7 +455,7 @@
   width: 44px;
   height: 44px;
   color: var(--student-teal);
-  background: #c2cecc;
+  background: #e5eaf2;
   border-radius: 11px;
 }
 
@@ -549,7 +549,7 @@
 .student-portal textarea {
   min-height: 44px;
   color: var(--student-ink);
-  background: #d4d6d6;
+  background: #f6f8fb;
   border-color: #d7e3e5;
   border-radius: 8px;
   font-size: 13px;
@@ -679,7 +679,7 @@
 .student-portal .profile-field {
   min-width: 0;
   padding: 14px;
-  background: #d1d4d4;
+  background: #f6f8fb;
   border: 1px solid #e7eeee;
   border-radius: 9px;
 }
@@ -707,7 +707,7 @@
   margin: 0;
   padding: 15px;
   color: #405b64;
-  background: #d1d4d4;
+  background: #f6f8fb;
   border: 1px solid #e7eeee;
   border-radius: 9px;
   font-size: 13px;
@@ -832,7 +832,7 @@
   width: 42px;
   height: 42px;
   color: var(--student-teal);
-  background: #c2cecc;
+  background: #e5eaf2;
   border-radius: 10px;
 }
 
@@ -914,7 +914,7 @@
 
 .student-portal .notification-filters button.active {
   color: #086c70;
-  background: #c2cecc;
+  background: #e5eaf2;
   border-color: #c5e3df;
 }
 
@@ -937,7 +937,7 @@
   width: 40px;
   height: 40px;
   color: var(--student-teal);
-  background: #c2cecc;
+  background: #e5eaf2;
   border-radius: 10px;
 }
 
@@ -1025,7 +1025,7 @@
   height: 36px;
   flex: 0 0 auto;
   color: var(--student-teal);
-  background: #c2cecc;
+  background: #e5eaf2;
   border-radius: 9px;
 }
 
@@ -1073,7 +1073,7 @@
   height: 42px;
   flex: 0 0 auto;
   color: var(--student-teal);
-  background: #c2cecc;
+  background: #e5eaf2;
   border-radius: 11px;
 }
 
@@ -1153,7 +1153,7 @@
   width: min(100%, 330px);
   padding-left: 11px;
   color: #71868d;
-  background: #d4d6d6;
+  background: #f6f8fb;
   border: 1px solid #d7e3e5;
   border-radius: 8px;
 }

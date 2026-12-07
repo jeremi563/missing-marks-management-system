@@ -1,0 +1,112 @@
+/* AlamaTrack polish layer — loaded last so it refines the base styles consistently. */
+
+body { background: var(--canvas); color: var(--ink); line-height: 1.5; }
+h1, h2, h3, h4 { color: var(--ink); letter-spacing: -.015em; }
+:focus-visible { outline: 2px solid rgba(var(--primary-rgb), .55); outline-offset: 2px; }
+
+/* Cards & panels: white, hairline border, soft shadow */
+.panel, .state-card, .record-card, .settings-card, .details-card, .notification-card,
+.student-summary-card, .student-report-card, .portal-shortcut-card, .table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--account-card-shadow);
+}
+.record-card:hover, .portal-shortcut-card:hover, .student-report-card:hover { box-shadow: var(--account-card-shadow-hover); }
+
+/* Page headings */
+.page-heading h2 { font-weight: 700; letter-spacing: -.02em; }
+.page-heading .eyebrow, .eyebrow { color: var(--primary); font-weight: 650; letter-spacing: .1em; }
+
+/* Buttons: calm, no bounce */
+.button { min-height: 42px; padding: 0 18px; border-radius: var(--radius-md); font-size: 14px; font-weight: 600; transition: background .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.button:hover { transform: none; }
+.button-primary { background: var(--primary); box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
+.button-primary:hover { background: var(--primary-strong); box-shadow: 0 2px 6px rgba(var(--primary-rgb), .28); }
+.button-secondary, .button-light { color: var(--ink); background: #fff; border-color: var(--line); box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+.button-secondary:hover, .button-light:hover { color: var(--primary); background: var(--secondary-soft); border-color: rgba(var(--primary-rgb), .3); box-shadow: none; }
+
+/* Forms */
+label { font-size: 13px; font-weight: 600; color: #2b3445; }
+input, select, textarea { background: #fff; border: 1px solid #d5dbe6; border-radius: var(--radius-md); font-size: 14px; transition: border-color .15s ease, box-shadow .15s ease; }
+input::placeholder, textarea::placeholder { color: #9aa3b2; }
+input:hover, select:hover, textarea:hover { border-color: #bcc5d4; }
+input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: var(--focus-ring); }
+.form-alert { color: var(--danger); background: var(--danger-soft); border: 1px solid #f6d3ce; }
+.form-success { color: var(--success); background: var(--success-soft); border: 1px solid #c9e8dc; }
+
+/* Tables */
+table { border-collapse: separate; border-spacing: 0; }
+th { color: #667085; background: #f8fafc; font-size: 11px; font-weight: 650; letter-spacing: .06em; border-bottom: 1px solid var(--line); }
+td { color: #263042; border-bottom: 1px solid #eef1f6; }
+tbody tr:hover td { background: #f8fafc; }
+
+/* Status chips */
+.status-chip { padding: 4px 10px; color: #4724c7; background: #eeeafc; font-weight: 650; }
+.status-approved, .status-resolved { color: var(--success); background: var(--success-soft); }
+.status-rejected, .status-withdrawn { color: var(--danger); background: var(--danger-soft); }
+.status-pending, .status-submitted, .status-under-review { color: var(--warning); background: var(--warning-soft); }
+
+/* App shell */
+.dashboard-main, .dashboard-layout { background: var(--canvas); }
+.sidebar { background: #fff; border-right: 1px solid var(--line); backdrop-filter: none; }
+.sidebar-brand strong { font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
+.sidebar-brand small { color: var(--muted); }
+.sidebar-role { color: #8a93a3; letter-spacing: .12em; }
+.sidebar-link, .sidebar-group-toggle { min-height: 42px; color: #3b4455; font-size: 14px; font-weight: 550; border-radius: var(--radius-md); }
+.sidebar-link svg, .sidebar-group-toggle > svg { color: #8a93a3; }
+.sidebar-link:hover, .sidebar-group-toggle:hover, .sidebar-group-toggle[aria-expanded="true"] { color: var(--ink); background: #f4f6fb; }
+.sidebar-link.active { color: var(--primary); background: var(--secondary-soft); border-color: transparent; font-weight: 650; }
+.sidebar-group-links { border-left-color: var(--line); }
+.sidebar .sidebar-signout { color: #3b4455; background: #fff; border: 1px solid var(--line); }
+.sidebar .sidebar-signout svg { color: #8a93a3; }
+.sidebar .sidebar-signout:hover { color: var(--danger); background: var(--danger-soft); border-color: #f6d3ce; }
+.sidebar .sidebar-signout:hover svg { color: var(--danger); }
+.topbar { background: rgba(255, 255, 255, .88); border-bottom: 1px solid var(--line); backdrop-filter: blur(10px); }
+.topbar-avatar { background: var(--secondary-soft); border-color: var(--line); color: var(--primary); }
+
+/* Brand mark */
+.brand-icon { background: var(--primary); box-shadow: none; }
+.public-brand .brand-icon { background: var(--primary); }
+.public-brand, .public-brand small { color: var(--ink); }
+.public-brand small { color: var(--muted); }
+
+/* Auth pages */
+.auth-card, .login-card, .login-shell { background: #fff; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(16, 24, 40, .08); }
+
+/* Attendance check-in */
+.student-attendance-checkin { background: #fff; border-color: var(--line); box-shadow: var(--account-card-shadow); }
+.student-attendance-checkin h1 { color: var(--ink); }
+.student-attendance-checkin-actions { background: #f8f9fe; border: 1px solid #e6e8f7; }
+.student-attendance-checkin-actions > p strong { color: var(--ink); }
+
+/* Dialogs */
+.confirmation-dialog, .admin-edit-dialog { background: #fff; border-radius: var(--radius-lg); box-shadow: 0 20px 60px rgba(16, 24, 40, .22); }
+.admin-edit-dialog::backdrop { background: rgba(17, 24, 39, .45); }
+
+/* Motion: subtler entrance */
+@keyframes revealUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Welcome banners: soft brand tint instead of the old teal-grey gradient */
+.student-portal .student-welcome, .portal-welcome {
+  color: var(--ink);
+  background: linear-gradient(120deg, #f3f0ff 0%, #ffffff 62%);
+  border: 1px solid #e3defa;
+  box-shadow: var(--account-card-shadow);
+}
+.student-portal .student-welcome h2, .portal-welcome h2 { color: var(--ink); }
+.student-portal .student-welcome p:not(.student-eyebrow), .portal-welcome-copy > p:last-child { color: var(--muted); }
+.portal-welcome .eyebrow, .student-portal .student-eyebrow { color: var(--primary); }
+.portal-role-badge { color: var(--primary-strong); background: #fff; border-color: #e3defa; animation: none; }
+.welcome-orbit, .welcome-emblem, .portal-welcome-art { opacity: .35; }
+
+/* Stat tiles */
+.student-portal .student-stat-icon { color: var(--primary); background: var(--secondary-soft); }
+.student-portal .student-stat-orange { color: var(--warning); background: var(--warning-soft); }
+.student-portal .student-stat-green { color: var(--success); background: var(--success-soft); }
+.student-portal .student-stat-red { color: var(--danger); background: var(--danger-soft); }
+.student-portal .student-summary-card:hover { transform: none; border-color: #d3cbf7; }
+.portal-departments li span { color: var(--primary-strong); background: var(--secondary-soft); }
+
+/* Portal tables */
+.student-portal .student-reports-table th, .student-portal .attendance-table th { color: #667085; background: #f8fafc; }

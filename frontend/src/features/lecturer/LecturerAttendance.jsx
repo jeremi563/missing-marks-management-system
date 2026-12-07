@@ -18,19 +18,8 @@ import LoadingState from '../../components/ui/LoadingState'
 import StatusChip from '../../components/ui/StatusChip'
 import '../../styles/LecturerAttendance.css'
 
-function AttendanceLinkCard({ url, expiresAt, challengeTtlSeconds, onError, onCopy, onShare, onRefresh, refreshing }) {
+function AttendanceLinkCard({ url, onError, onCopy, onShare }) {
   const [qrImage, setQrImage] = useState('')
-  const [secondsLeft, setSecondsLeft] = useState(0)
-
-  useEffect(() => {
-    if (!expiresAt) return undefined
-    const timer = window.setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((new Date(expiresAt).valueOf() - Date.now()) / 1000))
-      setSecondsLeft(remaining)
-      if (remaining <= 3 && !refreshing) onRefresh()
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [expiresAt, onRefresh, refreshing])
 
   useEffect(() => {
     let active = true
@@ -51,8 +40,8 @@ function AttendanceLinkCard({ url, expiresAt, challengeTtlSeconds, onError, onCo
         {qrImage ? <img src={qrImage} alt="QR code for student attendance check-in" /> : <QrCode size={34} aria-hidden="true" />}
       </div>
       <div className="lecturer-attendance-link-details">
+        <p className="lecturer-attendance-current-qr"><strong>Current QR:</strong> Share this link with students.</p>
         <input aria-label="Attendance link" value={url} readOnly onFocus={(event) => event.target.select()} />
-        <small>{refreshing ? 'Refreshing rotating QR…' : `Current QR: ${secondsLeft}s remaining${challengeTtlSeconds ? ` of ${challengeTtlSeconds}s` : ''}`}</small>
         <div className="lecturer-attendance-link-actions">
           <button className="button button-secondary" type="button" onClick={onCopy}><Copy size={15} /> Copy link</button>
           <button className="button button-secondary" type="button" onClick={onShare}><Share2 size={15} /> Share link</button>
@@ -111,7 +100,6 @@ export default function LecturerAttendance() {
   const [editingEndTimeSessionId, setEditingEndTimeSessionId] = useState('')
   const [extensionValues, setExtensionValues] = useState({})
   const [attendanceTokens, setAttendanceTokens] = useState({})
-  const [attendanceChallenges, setAttendanceChallenges] = useState({})
   const [linkNotice, setLinkNotice] = useState('')
   const [refresh, setRefresh] = useState(0)
   const load = useCallback(async () => {
@@ -243,10 +231,6 @@ export default function LecturerAttendance() {
       const created = response?.data ?? response
       if (created.session?.id && created.qrToken) {
         setAttendanceTokens((current) => ({ ...current, [created.session.id]: created.qrToken }))
-        setAttendanceChallenges((current) => ({ ...current, [created.session.id]: {
-          expiresAt: created.expiresAt,
-          challengeTtlSeconds: created.challengeTtlSeconds,
-        } }))
       }
       setForm(initialForm)
       setAssessments([])
@@ -267,18 +251,9 @@ export default function LecturerAttendance() {
         const response = await generateLecturerAttendanceLink(session.id)
         const result = response?.data ?? response
         setAttendanceTokens((current) => ({ ...current, [session.id]: result.qrToken }))
-        setAttendanceChallenges((current) => ({ ...current, [session.id]: {
-          expiresAt: result.expiresAt,
-          challengeTtlSeconds: result.challengeTtlSeconds,
-        } }))
       } else {
         await endLecturerAttendanceSession(session.id)
         setAttendanceTokens((current) => {
-          const next = { ...current }
-          delete next[session.id]
-          return next
-        })
-        setAttendanceChallenges((current) => {
           const next = { ...current }
           delete next[session.id]
           return next
@@ -299,10 +274,6 @@ export default function LecturerAttendance() {
       const response = await generateLecturerAttendanceLink(session.id)
       const result = response?.data ?? response
       setAttendanceTokens((current) => ({ ...current, [session.id]: result.qrToken }))
-      setAttendanceChallenges((current) => ({ ...current, [session.id]: {
-        expiresAt: result.expiresAt,
-        challengeTtlSeconds: result.challengeTtlSeconds,
-      } }))
     } catch (requestError) {
       setError(requestError.userMessage || 'Unable to generate an attendance link.')
     } finally {
@@ -596,10 +567,6 @@ export default function LecturerAttendance() {
                     ? <AttendanceLinkCard
                       key={attendanceTokens[session.id]}
                       url={getAttendanceUrl(attendanceTokens[session.id])}
-                      expiresAt={attendanceChallenges[session.id]?.expiresAt}
-                      challengeTtlSeconds={attendanceChallenges[session.id]?.challengeTtlSeconds}
-                      refreshing={linkingSessionId === session.id}
-                      onRefresh={() => generateLink(session)}
                       onError={setError}
                       onCopy={() => copyAttendanceLink(getAttendanceUrl(attendanceTokens[session.id]))}
                       onShare={() => shareAttendanceLink(getAttendanceUrl(attendanceTokens[session.id]))}
