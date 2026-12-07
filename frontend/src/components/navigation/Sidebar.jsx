@@ -35,7 +35,7 @@ export default function Sidebar({ isOpen, onClose, navigationItems = [], roleLab
       <aside className={`sidebar ${isOpen ? 'sidebar-open' : ''}`}>
         <div className="sidebar-brand">
           <div className="brand-icon"><LayoutDashboard size={21} /></div>
-          <div><strong>Missing Marks</strong><small>Management System</small></div>
+          <div><strong>AlamaTrack</strong><small>Marks &amp; attendance</small></div>
           <button className="sidebar-close" onClick={onClose} aria-label="Close sidebar"><X size={19} /></button>
         </div>
         <p className="sidebar-role">{roleLabel} portal</p>

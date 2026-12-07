@@ -53,7 +53,7 @@ export default function LandingPage() {
       <header className="public-nav">
         <Link className="public-brand" to="/">
           <span className="brand-icon"><GraduationCap size={21} /></span>
-          <span>Missing Marks<small>Academic support portal</small></span>
+          <span>AlamaTrack<small>Academic support portal</small></span>
         </Link>
         <nav aria-label="Main navigation">
           <Link className="public-login-link" to="/login">Sign in</Link>

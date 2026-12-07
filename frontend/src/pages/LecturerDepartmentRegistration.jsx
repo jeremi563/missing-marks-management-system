@@ -80,7 +80,7 @@ export default function LecturerDepartmentRegistration() {
     <main className="auth-page">
       <Link to="/register" className="back-link"><ArrowLeft size={16} /> Back to registration</Link>
       <section className="auth-card auth-card-wide">
-        <Link to="/" className="public-brand"><span className="brand-icon"><GraduationCap size={21} /></span>Missing Marks</Link>
+        <Link to="/" className="public-brand"><span className="brand-icon"><GraduationCap size={21} /></span>AlamaTrack</Link>
         {complete ? (
           <>
             <p className="eyebrow">APPLICATION SUBMITTED</p>
