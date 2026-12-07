@@ -28,7 +28,7 @@ export default function ForgotPasswordPage() {
   return (
     <main className="auth-page password-recovery-page">
       <section className="auth-card password-recovery-card">
-        <Link to="/" className="public-brand"><span className="brand-icon"><GraduationCap size={21} /></span>Missing Marks</Link>
+        <Link to="/" className="public-brand"><span className="brand-icon"><GraduationCap size={21} /></span>AlamaTrack</Link>
         {requestSent ? (
           <div className="password-recovery-result" role="status" aria-live="polite">
             <span className="password-recovery-icon"><Mail size={21} /></span>

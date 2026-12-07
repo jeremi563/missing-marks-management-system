@@ -15,7 +15,7 @@ process.env.SMTP_PORT = "1025";
 process.env.SMTP_SECURE = "false";
 process.env.SMTP_USER = "";
 process.env.SMTP_PASSWORD = "";
-process.env.SMTP_FROM = "Missing Marks System <no-reply@missingmarks.local>";
+process.env.SMTP_FROM = "AlamaTrack <no-reply@alamatrack.local>";
 process.env.APP_BASE_URL = "http://localhost:5173";
 
 const [{ app }, { env }] = await Promise.all([
