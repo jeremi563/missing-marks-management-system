@@ -1,53 +1,38 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { CheckCircle, MapPin, QrCode } from 'lucide-react'
+import { CheckCircle, MapPin, QrCode, ShieldCheck } from 'lucide-react'
 import { checkInStudentAttendance } from '../../api/student'
 import '../../styles/StudentAttendanceCheckIn.css'
 
-const LOCATION_SAMPLE_WINDOW_MS = 6000
-const TARGET_LOCATION_ACCURACY_METERS = 20
 const MAX_LOCATION_ACCURACY_METERS = 50
-const MAX_LOCATION_AGE_MS = 30000
+const COARSE_LOCATION_OPTIONS = { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
+const GPS_LOCATION_OPTIONS = { enableHighAccuracy: true, timeout: 20000, maximumAge: 15000 }
 
-function getBestLocation(geolocation) {
+function readPosition(geolocation, options) {
   return new Promise((resolve, reject) => {
-    let bestPosition
-    let watchId
-    let settled = false
-    const finish = (error) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      if (watchId !== undefined) geolocation.clearWatch(watchId)
-      if (bestPosition) resolve(bestPosition)
-      else reject(error)
-    }
-    const timer = setTimeout(() => finish({ code: 2 }), LOCATION_SAMPLE_WINDOW_MS)
-
     try {
-      watchId = geolocation.watchPosition(
-        (position) => {
-          const ageMs = Date.now() - position.timestamp
-          if (position.coords.accuracy > MAX_LOCATION_ACCURACY_METERS) {
-            finish({ code: 4 })
-            return
-          }
-          if (Number.isFinite(ageMs) && ageMs <= MAX_LOCATION_AGE_MS
-            && (!bestPosition || position.coords.accuracy < bestPosition.coords.accuracy)) {
-            bestPosition = position
-          }
-          if (bestPosition.coords.accuracy <= TARGET_LOCATION_ACCURACY_METERS) finish()
-        },
-        (error) => {
-          if (bestPosition || error.code === 1) finish(error)
-        },
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
-      )
-      if (settled) geolocation.clearWatch(watchId)
+      geolocation.getCurrentPosition(resolve, reject, options)
     } catch (error) {
-      finish(error)
+      reject(error)
     }
   })
+}
+
+async function getDeviceLocation(geolocation) {
+  let coarsePosition
+  try {
+    coarsePosition = await readPosition(geolocation, COARSE_LOCATION_OPTIONS)
+  } catch (error) {
+    if (error?.code === 1) throw error
+  }
+  if (coarsePosition?.coords?.accuracy <= MAX_LOCATION_ACCURACY_METERS) return coarsePosition
+  return readPosition(geolocation, GPS_LOCATION_OPTIONS)
+}
+
+const LOCATION_ERRORS = {
+  1: 'Location permission was denied. Tap the lock icon in your browser’s address bar, allow Location for this site, then try again.',
+  2: 'Your device could not determine its location. Turn on Location / GPS (and Wi-Fi if available), then try again.',
+  3: 'Finding your location took too long. Check that Location is on and try again, ideally near a window or doorway.',
 }
 
 export default function StudentAttendanceCheckIn() {
@@ -57,6 +42,24 @@ export default function StudentAttendanceCheckIn() {
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
   const [checkingIn, setCheckingIn] = useState(false)
+  const [permission, setPermission] = useState('prompt')
+
+  useEffect(() => {
+    let status
+    let cancelled = false
+    const sync = () => { if (status && !cancelled) setPermission(status.state) }
+    navigator.permissions?.query?.({ name: 'geolocation' })
+      .then((value) => {
+        status = value
+        sync()
+        status.onchange = sync
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+      if (status) status.onchange = null
+    }
+  }, [])
 
   const submitCheckIn = async () => {
     setError('')
@@ -65,46 +68,38 @@ export default function StudentAttendanceCheckIn() {
       setError('This attendance link is missing its check-in code. Ask your lecturer for a new link.')
       return
     }
+    if (window.isSecureContext === false) {
+      setError('Location only works on a secure (https) connection. Open the attendance link using https.')
+      return
+    }
     if (!navigator.geolocation) {
-      setError('Location access is not available in this browser. Open the link on a device with GPS enabled.')
+      setError('Location access is not available in this browser. Open the link in Chrome, Safari or Firefox on your phone.')
       return
     }
 
     setCheckingIn(true)
-    getBestLocation(navigator.geolocation)
-      .then(async (position) => {
-        try {
-          const { coords } = position
-          if (!Number.isFinite(coords.accuracy) || coords.accuracy > MAX_LOCATION_ACCURACY_METERS) {
-            setError(`Your GPS accuracy is too low. Required accuracy is ${MAX_LOCATION_ACCURACY_METERS} metres or better. Move near a window or outdoors and retry.`)
-            return
-          }
-          const capturedAt = new Date(position.timestamp ?? Date.now()).toISOString()
-          const response = await checkInStudentAttendance({
-            token,
-            latitude: coords.latitude,
-            longitude: coords.longitude,
-            accuracyMeters: coords.accuracy,
-            capturedAt,
-          })
-          setResult(response?.data ?? response)
-          navigate('/student/attendance/check-in', { replace: true })
-        } catch (requestError) {
-          setError(requestError.userMessage || requestError.response?.data?.message || 'Unable to verify your location and record attendance.')
-        }
+    try {
+      const position = await getDeviceLocation(navigator.geolocation)
+      const { coords } = position
+      if (!Number.isFinite(coords.accuracy) || coords.accuracy > MAX_LOCATION_ACCURACY_METERS) {
+        setError(`Your GPS accuracy is too low. Required accuracy is ${MAX_LOCATION_ACCURACY_METERS} metres or better. Move near a window or outdoors and retry.`)
+        return
+      }
+      const capturedAt = new Date(position.timestamp ?? Date.now()).toISOString()
+      const response = await checkInStudentAttendance({
+        token,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        accuracyMeters: coords.accuracy,
+        capturedAt,
       })
-      .catch((locationError) => {
-        const messages = {
-          1: 'Location permission was denied. Allow location access in your browser settings and try again.',
-          2: 'Your location could not be determined. Move near a window or enable device location and retry.',
-          3: 'Location lookup timed out. Please try again.',
-          4: 'Your GPS accuracy is too low. Required accuracy is 50 metres or better. Move near a window or outdoors and retry.',
-        }
-        setError(messages[locationError?.code] || 'Unable to access your device location.')
-      })
-      .finally(() => {
-        setCheckingIn(false)
-      })
+      setResult(response?.data ?? response)
+      navigate('/student/attendance/check-in', { replace: true })
+    } catch (locationError) {
+      setError(LOCATION_ERRORS[locationError?.code] || 'Unable to access your device location.')
+    } finally {
+      setCheckingIn(false)
+    }
   }
 
   return (
@@ -117,6 +112,11 @@ export default function StudentAttendanceCheckIn() {
       </header>
 
       {error && <div className="form-alert" role="alert">{error}</div>}
+      {permission === 'denied' && !result && !error && (
+        <div className="form-alert" role="alert">
+          Location is blocked for this site. Allow it from your browser’s site settings (the lock icon beside the address), then tap the button below.
+        </div>
+      )}
       {result && (
         <div className="student-attendance-checkin-success" role="status">
           <CheckCircle size={22} />
@@ -139,7 +139,8 @@ export default function StudentAttendanceCheckIn() {
 
       {!result && (
         <div className="student-attendance-checkin-actions">
-          <p><MapPin size={16} /> We collect a few fresh GPS readings and use the most precise one. The server checks the reported location against the classroom boundary set by your administrator; your coordinates are not saved as part of your attendance record.</p>
+          <p><MapPin size={16} /><span>When your browser asks, choose <strong>Allow</strong> for location. An approximate position is enough; the server verifies the classroom boundary.</span></p>
+          <p><ShieldCheck size={16} /><span>Your fresh location reading is validated on the server and is not saved with the attendance record.</span></p>
           <button className="button button-primary" type="button" onClick={submitCheckIn} disabled={checkingIn || !token}>
             <MapPin size={16} />{checkingIn ? 'Checking your location…' : 'Verify location and check in'}
           </button>

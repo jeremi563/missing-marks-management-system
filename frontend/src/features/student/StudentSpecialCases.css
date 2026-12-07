@@ -84,7 +84,7 @@
   padding: 1rem;
   border: 1px solid var(--border-color, #d9e0e8);
   border-radius: 0.75rem;
-  background: var(--surface, #d8d8d8);
+  background: var(--surface, #ffffff);
 }
 
 .special-case-card {

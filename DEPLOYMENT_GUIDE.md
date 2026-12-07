@@ -1,4 +1,4 @@
-# Missing Marks Management System (MMMS) Deployment Guide
+# AlamaTrack Deployment Guide
 
 This guide describes a production deployment of the repository's existing application. It documents the current configuration; it does not deploy services or provide production credentials. Replace angle-bracketed placeholders only with values obtained from your own provider accounts.
 

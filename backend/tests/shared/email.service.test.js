@@ -12,7 +12,7 @@ process.env.SMTP_PORT = "1025";
 process.env.SMTP_SECURE = "false";
 process.env.SMTP_USER = "";
 process.env.SMTP_PASSWORD = "";
-process.env.SMTP_FROM = "Missing Marks System <no-reply@missingmarks.local>";
+process.env.SMTP_FROM = "AlamaTrack <no-reply@alamatrack.local>";
 process.env.APP_BASE_URL = "http://localhost:5173";
 
 const { EmailDeliveryError, sendPasswordResetEmail, sendVerificationEmail, verifySmtpConnection } = await import("../../src/shared/services/email.service.js");
@@ -29,7 +29,7 @@ test("sends a verification message to the requested recipient with its action UR
 	try {
 		await sendVerificationEmail("student@missingmarks.local", "synthetic-token");
 		assert.equal(smtp.messages.length, 1);
-		assert.match(smtp.messages[0], /From: Missing Marks System <no-reply@missingmarks\.local>/i);
+		assert.match(smtp.messages[0], /From: AlamaTrack <no-reply@alamatrack\.local>/i);
 		assert.match(smtp.messages[0], /To: student@missingmarks\.local/i);
 		assert.match(smtp.messages[0], /Subject: Verify your email address/i);
 		assert.match(smtp.messages[0], /http:\/\/localhost:5173\/verify-email\?=\r?\ntoken=3Dsynthetic-token/);

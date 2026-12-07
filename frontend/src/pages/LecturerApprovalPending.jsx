@@ -19,7 +19,7 @@ export default function LecturerApprovalPending() {
   return (
     <main className="auth-page">
       <section className="auth-card">
-        <Link to="/" className="public-brand"><span className="brand-icon"><GraduationCap size={21} /></span>Missing Marks</Link>
+        <Link to="/" className="public-brand"><span className="brand-icon"><GraduationCap size={21} /></span>AlamaTrack</Link>
         <p className="eyebrow">LECTURER APPLICATION</p>
         <h1>Awaiting department COD approval</h1>
         <p className="auth-intro">Your department selection has been submitted. You can access the lecturer portal after your application is approved.</p>

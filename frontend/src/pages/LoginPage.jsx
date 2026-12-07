@@ -53,7 +53,7 @@ export default function LoginPage() {
       <div className="login-shell">
         <aside className="login-visual" aria-label="Kisii University">
           <img src="/images/Kisii-logo.png" alt="Kisii University logo" />
-          <p>Missing Marks</p>
+          <p>AlamaTrack</p>
           <span>Academic support portal</span>
         </aside>
         <section className="auth-card login-card">
@@ -107,7 +107,7 @@ export default function LoginPage() {
               {submitting ? 'Signing in…' : <>Sign in <ArrowRight size={17} /></>}
             </button>
           </form>
-          <p className="auth-switch login-switch">New to Missing Marks? <Link to="/register">Create an account</Link></p>
+          <p className="auth-switch login-switch">New to AlamaTrack? <Link to="/register">Create an account</Link></p>
         </section>
       </div>
     </main>

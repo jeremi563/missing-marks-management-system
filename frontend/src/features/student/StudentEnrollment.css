@@ -25,7 +25,7 @@
 .student-course-card.disabled { cursor: default; background: #d2d4d3; }
 .student-course-card > input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .student-course-card > input:focus-visible + .student-course-check { outline: 3px solid rgba(var(--primary-rgb), .25); outline-offset: 2px; }
-.student-course-check { display: grid; place-items: center; width: 19px; height: 19px; color: #fff; background: #d8d8d8; border: 1.5px solid #b8c9c7; border-radius: 6px; }
+.student-course-check { display: grid; place-items: center; width: 19px; height: 19px; color: #fff; background: #ffffff; border: 1.5px solid #b8c9c7; border-radius: 6px; }
 .selected .student-course-check { background: var(--primary); border-color: var(--primary); }
 .disabled .student-course-check { background: #cccfce; border-color: #d3dddb; }
 .student-course-info { display: grid; gap: 4px; min-width: 0; }
