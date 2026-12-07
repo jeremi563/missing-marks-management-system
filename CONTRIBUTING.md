@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for contributing to the Missing Marks Management System. All four developers contribute to the backend, with each developer owning a role-based module.
+Thank you for contributing to AlamaTrack. All four developers contribute to the backend, with each developer owning a role-based module.
 
 Before coding, read:
 

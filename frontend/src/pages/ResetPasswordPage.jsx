@@ -43,7 +43,7 @@ export default function ResetPasswordPage() {
     <main className="auth-page password-recovery-page">
       <Link to="/login" className="back-link"><ArrowLeft size={16} /> Back to sign in</Link>
       <section className="auth-card password-recovery-card">
-        <Link to="/" className="public-brand"><span className="brand-icon"><GraduationCap size={21} /></span>Missing Marks</Link>
+        <Link to="/" className="public-brand"><span className="brand-icon"><GraduationCap size={21} /></span>AlamaTrack</Link>
         {isComplete ? (
           <div className="password-recovery-result" role="status" aria-live="polite">
             <span className="password-recovery-icon"><Check size={21} /></span>

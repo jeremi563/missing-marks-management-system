@@ -72,7 +72,7 @@
 .login-input-wrap:focus-within .login-input-icon { color: var(--primary); }
 .login-card input.login-input { min-height: 40px; padding: 0 45px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font-size: 14px; transition: background .18s ease, border-color .18s ease, box-shadow .18s ease; }
 .login-card .login-input-wrap.has-value input.login-input { padding-left: 14px; }
-.login-card input.login-input:focus { border-color: var(--primary); outline: none; background: #d8d8d8; box-shadow: 0 0 0 4px rgba(var(--primary-rgb), .16); }
+.login-card input.login-input:focus { border-color: var(--primary); outline: none; background: #ffffff; box-shadow: 0 0 0 4px rgba(var(--primary-rgb), .16); }
 .login-card .auth-password-field input { padding-right: 48px; }
 .login-card .auth-password-toggle { right: 7px; color: #71888b; }
 .login-card .auth-password-toggle:hover { color: var(--primary); background: var(--secondary-soft); }

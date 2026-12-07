@@ -8,6 +8,7 @@ import './styles/DesignSystem.css'
 
 import App from './App.jsx'
 import { AuthProvider } from './auth/AuthContext.jsx'
+import './styles/polish.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

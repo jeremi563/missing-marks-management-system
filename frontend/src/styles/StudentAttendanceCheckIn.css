@@ -13,3 +13,7 @@
 .student-attendance-checkin-success strong { font-size: 14px; }
 .student-attendance-checkin-success p { margin: 5px 0; font-size: 12px; }
 .student-attendance-checkin-success small { color: #4a7967; font-size: 11px; }
+/* Keep check-in feedback on screen: errors (e.g. location denied) and the success card must not auto-hide. */
+.student-attendance-checkin [role="alert"],
+.student-attendance-checkin-success { animation: none; }
+.student-attendance-checkin-actions > p + p { margin-top: -4px; }
