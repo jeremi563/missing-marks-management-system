@@ -37,7 +37,7 @@ export default function EmailVerificationPage() {
   return (
     <main className="auth-page">
       <section className="auth-card email-verification-card">
-        <Link to="/" className="public-brand"><span className="brand-icon"><GraduationCap size={21} /></span>Missing Marks</Link>
+        <Link to="/" className="public-brand"><span className="brand-icon"><GraduationCap size={21} /></span>AlamaTrack</Link>
         <p className="eyebrow">EMAIL SECURITY</p>
         <h1>{status === 'success' ? 'Email address confirmed' : 'Confirm your email address'}</h1>
         {status === 'success' ? (

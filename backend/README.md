@@ -1,6 +1,6 @@
 # Backend
 
-This directory contains the Node.js and Express REST API for the Missing Marks Management System.
+This directory contains the Node.js and Express REST API for AlamaTrack.
 
 ## Stack
 

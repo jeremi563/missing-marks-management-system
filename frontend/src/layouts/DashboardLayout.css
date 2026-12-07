@@ -25,7 +25,7 @@
   height: 100dvh;
   padding: 25px 16px;
   color: var(--ink);
-  background: #acbdc4;
+  background: #ffffff;
   border-right: 1px solid rgba(var(--primary-rgb), .14);
   backdrop-filter: blur(14px);
   overflow-y: auto;
@@ -108,7 +108,7 @@
 .sidebar .sidebar-signout:hover { color: #fff; background: var(--button-primary-hover); border-color: var(--button-primary-hover); }
 .sidebar .sidebar-signout:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }
 .sidebar .sidebar-signout svg { color: #fff; }
-.topbar-avatar { display: grid; flex: 0 0 36px; place-items: center; width: 36px; height: 36px; overflow: hidden; color: #49666c; background: #c9cecd; border: 1px solid #dce9e6; border-radius: 50%; }
+.topbar-avatar { display: grid; flex: 0 0 36px; place-items: center; width: 36px; height: 36px; overflow: hidden; color: #49666c; background: #eef1f6; border: 1px solid #dce9e6; border-radius: 50%; }
 .topbar-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
 

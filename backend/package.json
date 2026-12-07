@@ -1,7 +1,7 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "This directory contains the Node.js and Express REST API for the Missing Marks Management System.",
+  "description": "This directory contains the Node.js and Express REST API for AlamaTrack.",
   "license": "ISC",
   "author": "jeremia",
   "type": "module",
@@ -13,6 +13,7 @@
     "start": "node src/server.js",
     "build": "npm run db:generate",
     "worker:notifications": "node src/workers/notification.worker.js",
+    "predev": "npm run db:generate",
     "dev": "nodemon src/server.js",
     "test": "node --test",
     "test:watch": "node --test --watch",

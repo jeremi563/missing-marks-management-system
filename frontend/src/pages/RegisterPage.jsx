@@ -68,7 +68,7 @@ export default function RegisterPage() {
   return (
     <main className="auth-page register-page">
       <section className="auth-card auth-card-wide register-card">
-        <Link to="/" className="public-brand"><span className="brand-icon"><GraduationCap size={21} /></span>Missing Marks</Link>
+        <Link to="/" className="public-brand"><span className="brand-icon"><GraduationCap size={21} /></span>AlamaTrack</Link>
         <p className="eyebrow">LECTURER ACCESS</p><h1>Register as a lecturer</h1>
         {error && <div className="form-alert" role="alert">{error}</div>}
         {success && <div className="form-success" role="status">{success}</div>}
