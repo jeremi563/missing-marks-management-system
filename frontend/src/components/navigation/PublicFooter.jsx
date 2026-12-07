@@ -12,7 +12,7 @@ export default function PublicFooter() {
         <div className="footer-brand">
           <span className="brand-icon"><GraduationCap size={18} /></span>
           <div>
-            <strong>Missing Marks</strong>
+            <strong>AlamaTrack</strong>
             <small>Academic support portal</small>
           </div>
         </div>
@@ -31,7 +31,7 @@ export default function PublicFooter() {
         </div>
 
         <div className="footer-meta">
-          <span>© {new Date().getFullYear()} Missing Marks</span>
+          <span>© {new Date().getFullYear()} AlamaTrack</span>
           <span>All rights reserved.</span>
         </div>
       </div>

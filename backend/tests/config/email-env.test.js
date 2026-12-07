@@ -23,7 +23,7 @@ function loadEnvironment(overrides = {}, script = "await import('./src/config/en
 			SMTP_SECURE: "false",
 			SMTP_USER: "",
 			SMTP_PASSWORD: "",
-			SMTP_FROM: "Missing Marks System <no-reply@missingmarks.local>",
+			SMTP_FROM: "AlamaTrack <no-reply@alamatrack.local>",
 			APP_BASE_URL: "http://localhost:5173",
 			...overrides,
 		}).filter(([, value]) => value !== undefined)),
